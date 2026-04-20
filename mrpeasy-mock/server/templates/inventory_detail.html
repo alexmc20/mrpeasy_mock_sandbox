@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}MRPeasy Mock — Inventory #{{ item.article_id }}{% endblock %}
+{% block body %}
+<header>
+  <h1>{{ item.code }} — {{ item.title }}</h1>
+  <p><a href="/inventory" style="color:var(--muted);">← Back to inventory</a></p>
+</header>
+<main>
+  {% if success %}
+  <div class="msg ok">Saved.</div>
+  {% endif %}
+  {% if error %}
+  <div class="msg error">{{ error }}</div>
+  {% endif %}
+
+  <section class="card">
+    <h2>Summary (API-shaped)</h2>
+    <table>
+      <tbody>
+        <tr><th>On-hand quantity</th><td>{{ inv.quantity | round(4) }}</td></tr>
+        <tr><th>Total cost</th><td>{{ inv.total_cost }}</td></tr>
+        <tr><th>Avg cost / unit</th><td>{{ inv.avg_cost }}</td></tr>
+        <tr><th>WIP quantity</th><td>{% if inv.wip_quantity is not none %}{{ inv.wip_quantity | round(4) }}{% else %}—{% endif %}</td></tr>
+        <tr><th>WIP cost</th><td>{{ inv.wip_cost or '—' }}</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Default cost for this article</h2>
+    <p class="muted">Used when a lot has no unit cost, and for WIP cost. Inventory line average uses lot costs first.</p>
+    <form method="post" action="/inventory/{{ item.article_id }}/item-cost" class="grid">
+      <div>
+        <label for="avg_cost">Avg cost / unit</label>
+        <input id="avg_cost" name="avg_cost" type="number" step="0.01" min="0" required value="{{ item.avg_cost | round(4) }}" />
+      </div>
+      <div><button type="submit">Save</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Stock lots</h2>
+    <p class="muted">Edit on-hand figures per lot (received lots drive inventory quantity in the API).</p>
+    {% if lots %}
+    <div hidden>
+      {% for lot in lots %}
+      <form id="lot-form-{{ lot.lot_id }}" method="post" action="/inventory/lot/{{ lot.lot_id }}/update"></form>
+      {% endfor %}
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Lot</th>
+          <th>Status</th>
+          <th>Qty</th>
+          <th>Available</th>
+          <th>Unit cost</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lot in lots %}
+        <tr>
+          <td><code>{{ lot.code }}</code> <span class="muted">#{{ lot.lot_id }}</span></td>
+          <td>{{ lot.status }}</td>
+          <td><input class="inline-num" form="lot-form-{{ lot.lot_id }}" name="quantity" type="number" step="0.0001" min="0" required value="{{ lot.quantity }}" /></td>
+          <td><input class="inline-num" form="lot-form-{{ lot.lot_id }}" name="available" type="number" step="0.0001" min="0" required value="{{ lot.available }}" /></td>
+          <td><input class="inline-num" form="lot-form-{{ lot.lot_id }}" name="unit_cost" type="number" step="0.01" min="0" placeholder="(item default)" value="{{ lot.unit_cost if lot.unit_cost is not none else '' }}" /></td>
+          <td><button class="small" form="lot-form-{{ lot.lot_id }}" type="submit">Save</button></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No lots for this article yet.</p>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

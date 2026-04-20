@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}MRPeasy Mock — Stock items{% endblock %}
+{% block body %}
+<header>
+  <h1>Stock items</h1>
+  <p>Local mock database · same data as the API on port 8000</p>
+</header>
+<main>
+  {% if success %}
+  <div class="msg ok">Item added.</div>
+  {% endif %}
+  {% if error %}
+  <div class="msg error">{{ error }}</div>
+  {% endif %}
+
+  <section class="card">
+    <h2>Add stock item</h2>
+    <form method="post" action="/add" class="grid">
+      <div>
+        <label for="code">Code (unique)</label>
+        <input id="code" name="code" type="text" required maxlength="64" placeholder="e.g. FG-010" value="{{ form_code or '' }}" />
+      </div>
+      <div>
+        <label for="title">Title</label>
+        <input id="title" name="title" type="text" required maxlength="255" placeholder="Description" value="{{ form_title or '' }}" />
+      </div>
+      <div>
+        <label for="unit">Unit</label>
+        <input id="unit" name="unit" type="text" required maxlength="32" placeholder="pcs, kg, …" value="{{ form_unit or '' }}" />
+      </div>
+      <div>
+        <label for="avg_cost">Default avg cost / unit (optional)</label>
+        <input id="avg_cost" name="avg_cost" type="number" step="0.01" min="0" placeholder="0" value="{{ form_avg_cost or '' }}" />
+      </div>
+      <div>
+        <label for="article_id">Article ID (optional)</label>
+        <input id="article_id" name="article_id" type="text" maxlength="20" placeholder="Leave blank for next free ID" value="{{ form_article_id or '' }}" />
+      </div>
+      <div class="cols-2" style="grid-column: 1 / -1;">
+        <button type="submit">Add item</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>All items ({{ items|length }})</h2>
+    {% if items %}
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Code</th>
+          <th>Title</th>
+          <th>Unit</th>
+          <th>Avg cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in items %}
+        <tr>
+          <td>{{ row.article_id }}</td>
+          <td><code>{{ row.code }}</code></td>
+          <td>{{ row.title }}</td>
+          <td>{{ row.unit }}</td>
+          <td>{{ row.avg_cost | round(2) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No stock items yet.</p>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

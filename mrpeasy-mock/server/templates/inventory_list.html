@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}MRPeasy Mock — Inventory{% endblock %}
+{% block body %}
+<header>
+  <h1>Inventory</h1>
+  <p>On-hand quantities and costs (same rules as <code>GET /stock/inventory</code>)</p>
+</header>
+<main>
+  {% if error %}
+  <div class="msg error">{{ error }}</div>
+  {% endif %}
+
+  <section class="card">
+    <h2>Totals</h2>
+    <p class="muted">Quantity: <strong>{{ summary.quantity | round(4) }}</strong> ·
+      Inventory cost: <strong>{{ summary.cost }}</strong> ·
+      WIP qty: <strong>{{ summary.wip_quantity | round(4) }}</strong> ·
+      WIP cost: <strong>{{ summary.wip_cost }}</strong></p>
+  </section>
+
+  <section class="card">
+    <h2>By article ({{ rows|length }})</h2>
+    {% if rows %}
+    <table>
+      <thead>
+        <tr>
+          <th>Article</th>
+          <th>Code</th>
+          <th>Title</th>
+          <th>Qty</th>
+          <th>Total cost</th>
+          <th>Avg cost</th>
+          <th>WIP</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.article_id }}</td>
+          <td><code>{{ r.product_code }}</code></td>
+          <td>{{ r.product_title }}</td>
+          <td>{{ r.quantity | round(4) }}</td>
+          <td>{{ r.total_cost }}</td>
+          <td>{{ r.avg_cost }}</td>
+          <td>{% if r.wip_quantity %}{{ r.wip_quantity | round(4) }}{% else %}—{% endif %}</td>
+          <td><a class="btn small" href="/inventory/{{ r.article_id }}">Edit</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No stock items.</p>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}
