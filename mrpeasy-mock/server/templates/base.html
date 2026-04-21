@@ -96,7 +96,11 @@
       color: var(--muted);
       margin-bottom: 0.25rem;
     }
-    input[type="text"], input[type="number"] {
+    input[type="file"] {
+      max-width: 28rem;
+      font-size: 0.85rem;
+    }
+    input[type="text"], input[type="number"], input[type="date"], select {
       width: 100%;
       max-width: 20rem;
       padding: 0.5rem 0.65rem;
@@ -106,6 +110,7 @@
       color: var(--text);
       font-size: 0.95rem;
     }
+    select { max-width: 28rem; cursor: pointer; }
     input.inline-num { max-width: 7rem; }
     input:focus {
       outline: 2px solid var(--accent);
@@ -133,6 +138,12 @@
     }
     button:hover, .btn:hover { background: var(--accent-dim); }
     button.small { margin-top: 0; padding: 0.3rem 0.55rem; font-size: 0.8rem; }
+    button.danger, .btn.danger {
+      background: var(--danger);
+    }
+    button.danger:hover, .btn.danger:hover {
+      background: color-mix(in srgb, var(--danger) 85%, #000);
+    }
     .msg {
       padding: 0.65rem 0.85rem;
       border-radius: 6px;

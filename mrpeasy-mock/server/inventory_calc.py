@@ -8,11 +8,47 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from server.database import ManufacturingOrder, StockItem, StockLot
+from server.mrp_data import item_mrp_sections
 from server.schemas import LOT_STATUS_RECEIVED, STATUS_IN_PROGRESS
 
 
 def _money_str(value: float) -> str:
     return f"{float(value):.2f}"
+
+
+def _float_cell(val: object, default: float = 0.0) -> float:
+    if val is None or val == "":
+        return default
+    try:
+        return float(str(val).replace(",", "").strip())
+    except ValueError:
+        return default
+
+
+def _wip_from_mrp(item: StockItem, mo_wip: float) -> tuple[float, float]:
+    """
+    Prefer WIP from manufacturing orders; if zero, use WIP Quantity / WIP Cost
+    from imported inventory snapshot, then articles 'Work in progress'.
+    """
+    if mo_wip > 0:
+        cost = mo_wip * float(item.avg_cost or 0.0)
+        return float(mo_wip), cost
+    _, inv = item_mrp_sections(item)
+    if inv:
+        wq = inv.get("WIP Quantity")
+        if wq not in (None, ""):
+            q = _float_cell(wq, 0.0)
+            wc_raw = inv.get("WIP Cost")
+            if wc_raw not in (None, ""):
+                return q, _float_cell(wc_raw, q * float(item.avg_cost or 0.0))
+            return q, q * float(item.avg_cost or 0.0)
+    art, _ = item_mrp_sections(item)
+    if art:
+        w = art.get("Work in progress")
+        if w not in (None, ""):
+            q = _float_cell(w, 0.0)
+            return q, q * float(item.avg_cost or 0.0)
+    return 0.0, 0.0
 
 
 def _inventory_rows(db: Session) -> list[tuple[StockItem, float, float, float]]:
@@ -67,19 +103,19 @@ def inventory_item_dict(
     wip_qty: float,
 ) -> dict[str, Any]:
     avg = (total_cost_val / on_hand_qty) if on_hand_qty > 0 else float(item.avg_cost or 0.0)
-    wip_cost_val = wip_qty * float(item.avg_cost or 0.0)
+    wip_q, wip_c = _wip_from_mrp(item, float(wip_qty))
     return {
         "article_id": item.article_id,
         "product_id": item.article_id,
         "product_code": item.code,
         "product_title": item.title,
-        "group_code": "",
-        "group_title": "",
+        "group_code": item.group_code or "",
+        "group_title": item.group_title or "",
         "quantity": float(on_hand_qty),
         "total_cost": _money_str(total_cost_val),
         "avg_cost": _money_str(avg),
-        "wip_quantity": float(wip_qty) if wip_qty else None,
-        "wip_cost": _money_str(wip_cost_val) if wip_qty else None,
+        "wip_quantity": float(wip_q) if wip_q else None,
+        "wip_cost": _money_str(wip_c) if wip_q else None,
     }
 
 
@@ -98,8 +134,12 @@ def inventory_summary_dict(db: Session) -> dict[str, Any]:
     rows = _inventory_rows(db)
     qty = sum(r[1] for r in rows)
     total_cost_val = sum(r[2] for r in rows)
-    wip_q = sum(r[3] for r in rows)
-    wip_cost_val = sum(r[3] * float(r[0].avg_cost or 0.0) for r in rows)
+    wip_q = 0.0
+    wip_cost_val = 0.0
+    for item, _on_hand, _tc, mo_wip in rows:
+        wq, wc = _wip_from_mrp(item, float(mo_wip))
+        wip_q += wq
+        wip_cost_val += wc
     return {
         "quantity": float(qty),
         "cost": _money_str(total_cost_val),

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}MRPeasy Mock — MO #{{ mo.man_ord_id }}{% endblock %}
+{% block body %}
+<header>
+  <h1><code>{{ mo.code }}</code></h1>
+  <p><a href="/manufacturing-orders" style="color:var(--muted);">← Back to manufacturing orders</a> ·
+    Article <strong>{{ mo.article_id }}</strong> — <code>{{ item.code }}</code> {{ item.title }}</p>
+</header>
+<main>
+  {% if success %}
+  <div class="msg ok">Saved.</div>
+  {% endif %}
+  {% if error %}
+  <div class="msg error">{{ error }}</div>
+  {% endif %}
+
+  <section class="card">
+    <h2>Edit order</h2>
+    <form method="post" action="/manufacturing-orders/{{ mo.man_ord_id }}/update" class="grid cols-2">
+      <div>
+        <label for="quantity">Quantity</label>
+        <input id="quantity" name="quantity" type="number" step="0.0001" min="0" required value="{{ mo.quantity }}" />
+      </div>
+      <div>
+        <label for="status">Status</label>
+        <select id="status" name="status" required>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if mo.status == val %}selected{% endif %}>{{ label }} ({{ val }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="due_date">Due date</label>
+        <input id="due_date" name="due_date" type="date" value="{{ mo.due_date.isoformat() if mo.due_date else '' }}" />
+      </div>
+      <div>
+        <label for="start_date">Start date</label>
+        <input id="start_date" name="start_date" type="date" value="{{ mo.start_date.isoformat() if mo.start_date else '' }}" />
+      </div>
+      <div>
+        <label for="finish_date">Finish date</label>
+        <input id="finish_date" name="finish_date" type="date" value="{{ mo.finish_date.isoformat() if mo.finish_date else '' }}" />
+      </div>
+      <div>
+        <label for="bom_id">BOM ID</label>
+        <input id="bom_id" name="bom_id" type="number" step="1" min="0" placeholder="(none)" value="{{ mo.bom_id if mo.bom_id is not none else '' }}" />
+      </div>
+      <div class="cols-2" style="grid-column: 1 / -1;">
+        <button type="submit">Save changes</button>
+      </div>
+    </form>
+    <p class="muted" style="margin-top:1rem;">Setting status to <strong>Done (40)</strong> creates a completion stock lot when one does not exist yet (same as the API).</p>
+  </section>
+
+  <section class="card">
+    <h2>Linked stock lots</h2>
+    {% if lots %}
+    <table>
+      <thead>
+        <tr>
+          <th>Lot</th>
+          <th>Status</th>
+          <th>Qty</th>
+          <th>Available</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for lot in lots %}
+        <tr>
+          <td><code>{{ lot.code }}</code> <span class="muted">#{{ lot.lot_id }}</span></td>
+          <td>{{ lot.status }}</td>
+          <td>{{ lot.quantity | round(4) }}</td>
+          <td>{{ lot.available | round(4) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted"><a href="/inventory/{{ mo.article_id }}">Open inventory for this article →</a></p>
+    {% else %}
+    <p class="empty">No lots linked to this order yet.</p>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

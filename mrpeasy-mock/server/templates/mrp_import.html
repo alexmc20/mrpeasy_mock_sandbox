@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}MRPeasy Mock — Import MRP CSV{% endblock %}
+{% block body %}
+<header>
+  <h1>Import MRP CSV exports</h1>
+  <p>Articles and inventory files from the live system (same columns as your exports).</p>
+</header>
+<main>
+  {% if error %}
+  <div class="msg error">{{ error }}</div>
+  {% endif %}
+  {% if result %}
+  <div class="msg ok">{{ result }}</div>
+  {% endif %}
+
+  <section class="card">
+    <h2>Upload</h2>
+    <p class="muted">Import <strong>articles</strong> first if you use both, then <strong>inventory</strong> (inventory overwrites on-hand quantities for matching part numbers). Either file may be omitted.</p>
+    <form method="post" action="/import/mrp" enctype="multipart/form-data" class="grid">
+      <div>
+        <label for="articles_csv">Articles CSV (<code>mrp_import_articles_*.csv</code>)</label>
+        <input id="articles_csv" name="articles_csv" type="file" accept=".csv,text/csv" />
+      </div>
+      <div>
+        <label for="inventory_csv">Inventory CSV (<code>mrp_import_inventory_*.csv</code>)</label>
+        <input id="inventory_csv" name="inventory_csv" type="file" accept=".csv,text/csv" />
+      </div>
+      <div>
+        <button type="submit">Import</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>What gets stored</h2>
+    <ul class="muted" style="margin:0;padding-left:1.25rem;font-size:0.9rem;">
+      <li>Each CSV row is merged into <code>stock_items.mrp_data</code> as JSON (<code>articles</code> and/or <code>inventory</code> sections).</li>
+      <li>Group, description, unit, and costs update the stock item; on-hand comes from a single received lot per part (<code>MRP-SYNC-…</code>).</li>
+      <li>Part numbers become unique <code>stock_items.code</code> values; new rows receive the next <code>article_id</code>.</li>
+    </ul>
+  </section>
+</main>
+{% endblock %}

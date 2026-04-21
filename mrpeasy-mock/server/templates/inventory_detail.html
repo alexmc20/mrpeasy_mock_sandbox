@@ -27,6 +27,20 @@
   </section>
 
   <section class="card">
+    <h2>Set on-hand quantity</h2>
+    <p class="muted">Adjusts <strong>received</strong> lots only (same total as <code>GET /stock/inventory</code>). With multiple lots, quantities are scaled proportionally; with none, one lot is created.</p>
+    <form method="post" action="/inventory/{{ item.article_id }}/set-qty" class="grid cols-2">
+      <div>
+        <label for="on_hand_qty">Total on-hand quantity</label>
+        <input id="on_hand_qty" name="quantity" type="number" step="0.0001" min="0" required value="{{ inv.quantity | round(4) }}" />
+      </div>
+      <div style="align-self: end;">
+        <button type="submit">Apply</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
     <h2>Default cost for this article</h2>
     <p class="muted">Used when a lot has no unit cost, and for WIP cost. Inventory line average uses lot costs first.</p>
     <form method="post" action="/inventory/{{ item.article_id }}/item-cost" class="grid">

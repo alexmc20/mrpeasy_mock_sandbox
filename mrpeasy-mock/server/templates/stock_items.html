@@ -6,8 +6,11 @@
   <p>Local mock database · same data as the API on port 8000</p>
 </header>
 <main>
-  {% if success %}
+  {% if success_added %}
   <div class="msg ok">Item added.</div>
+  {% endif %}
+  {% if success_removed %}
+  <div class="msg ok">Stock item removed.</div>
   {% endif %}
   {% if error %}
   <div class="msg error">{{ error }}</div>
@@ -53,6 +56,7 @@
           <th>Title</th>
           <th>Unit</th>
           <th>Avg cost</th>
+          <th></th>
         </tr>
       </thead>
       <tbody>
@@ -63,6 +67,11 @@
           <td>{{ row.title }}</td>
           <td>{{ row.unit }}</td>
           <td>{{ row.avg_cost | round(2) }}</td>
+          <td>
+            <form method="post" action="/item/{{ row.article_id }}/delete" class="inline" onsubmit="return confirm('Remove stock item {{ row.code | e }} (ID {{ row.article_id }})? This deletes its lots and manufacturing orders.');">
+              <button type="submit" class="small danger">Remove</button>
+            </form>
+          </td>
         </tr>
         {% endfor %}
       </tbody>

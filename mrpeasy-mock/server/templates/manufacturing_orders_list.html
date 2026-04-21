@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}MRPeasy Mock — Manufacturing orders{% endblock %}
+{% block body %}
+<header>
+  <h1>Manufacturing orders</h1>
+  <p>Same data as the API (<code>GET/PUT/DELETE /manufacturing-orders</code>)</p>
+</header>
+<main>
+  {% if error %}
+  <div class="msg error">{{ error }}</div>
+  {% endif %}
+  {% if success_created %}
+  <div class="msg ok">Manufacturing order created.</div>
+  {% endif %}
+  {% if success_removed %}
+  <div class="msg ok">Manufacturing order removed.</div>
+  {% endif %}
+
+  <section class="card">
+    <h2>New manufacturing order</h2>
+    <form method="post" action="/manufacturing-orders/create" class="grid cols-2">
+      <div>
+        <label for="article_id">Article (stock item)</label>
+        <select id="article_id" name="article_id" required>
+          <option value="" disabled selected>Choose…</option>
+          {% for it in stock_items %}
+          <option value="{{ it.article_id }}">{{ it.article_id }} — {{ it.code }} · {{ it.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="quantity">Quantity</label>
+        <input id="quantity" name="quantity" type="number" step="0.0001" min="0" required placeholder="e.g. 100" />
+      </div>
+      <div>
+        <label for="due_date">Due date (optional)</label>
+        <input id="due_date" name="due_date" type="date" />
+      </div>
+      <div>
+        <label for="start_date">Start date (optional)</label>
+        <input id="start_date" name="start_date" type="date" />
+      </div>
+      <div>
+        <label for="finish_date">Finish date (optional)</label>
+        <input id="finish_date" name="finish_date" type="date" />
+      </div>
+      <div>
+        <label for="bom_id">BOM ID (optional)</label>
+        <input id="bom_id" name="bom_id" type="number" step="1" min="0" placeholder="Leave blank" />
+      </div>
+      <div class="cols-2" style="grid-column: 1 / -1;">
+        <button type="submit">Create order</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>All orders ({{ rows|length }})</h2>
+    {% if rows %}
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Code</th>
+          <th>Article</th>
+          <th>Item</th>
+          <th>Qty</th>
+          <th>Status</th>
+          <th>Due</th>
+          <th></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.mo.man_ord_id }}</td>
+          <td><code>{{ row.mo.code }}</code></td>
+          <td>{{ row.mo.article_id }}</td>
+          <td>{% if row.item %}<code>{{ row.item.code }}</code> {{ row.item.title }}{% else %}<span class="muted">Missing article {{ row.mo.article_id }}</span>{% endif %}</td>
+          <td>{{ row.mo.quantity | round(4) }}</td>
+          <td>{{ status_labels.get(row.mo.status, row.mo.status) }}</td>
+          <td>{% if row.mo.due_date %}{{ row.mo.due_date }}{% else %}—{% endif %}</td>
+          <td><a class="btn small" href="/manufacturing-orders/{{ row.mo.man_ord_id }}">Edit</a></td>
+          <td>
+            <form method="post" action="/manufacturing-orders/{{ row.mo.man_ord_id }}/delete" class="inline" onsubmit="return confirm('Remove manufacturing order {{ row.mo.code | e }}? Linked completion lots are deleted too.');">
+              <button type="submit" class="small danger">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">No manufacturing orders yet.</p>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

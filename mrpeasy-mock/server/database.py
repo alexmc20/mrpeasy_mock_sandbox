@@ -4,7 +4,7 @@ import time
 from datetime import date
 from pathlib import Path
 
-from sqlalchemy import Date, Float, ForeignKey, Integer, String, create_engine, text
+from sqlalchemy import Date, Float, ForeignKey, Integer, String, Text, create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 
 
@@ -22,10 +22,13 @@ class StockItem(Base):
     __tablename__ = "stock_items"
 
     article_id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
-    title: Mapped[str] = mapped_column(String(255), nullable=False)
-    unit: Mapped[str] = mapped_column(String(32), nullable=False)
+    code: Mapped[str] = mapped_column(String(512), unique=True, nullable=False, index=True)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    unit: Mapped[str] = mapped_column(String(64), nullable=False)
     avg_cost: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    group_code: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    group_title: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    mrp_data: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     manufacturing_orders: Mapped[list["ManufacturingOrder"]] = relationship(back_populates="stock_item")
     stock_lots: Mapped[list["StockLot"]] = relationship(back_populates="stock_item")
@@ -104,6 +107,12 @@ def migrate_sqlite_schema() -> None:
         cols = _sqlite_table_columns(conn, "stock_items")
         if "avg_cost" not in cols:
             conn.execute(text("ALTER TABLE stock_items ADD COLUMN avg_cost REAL NOT NULL DEFAULT 0"))
+        if "group_code" not in cols:
+            conn.execute(text("ALTER TABLE stock_items ADD COLUMN group_code VARCHAR(255)"))
+        if "group_title" not in cols:
+            conn.execute(text("ALTER TABLE stock_items ADD COLUMN group_title VARCHAR(512)"))
+        if "mrp_data" not in cols:
+            conn.execute(text("ALTER TABLE stock_items ADD COLUMN mrp_data TEXT"))
         lot_cols = _sqlite_table_columns(conn, "stock_lots")
         if "unit_cost" not in lot_cols:
             conn.execute(text("ALTER TABLE stock_lots ADD COLUMN unit_cost REAL"))
